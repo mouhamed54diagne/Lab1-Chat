@@ -1,98 +1,199 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  Pressable,
+  Keyboard,
+} from "react-native";
+import { Image } from "expo-image";
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+type Message = {
+  id: string;
+  text: string;
+  mine: boolean;
+};
+
+const START_MESSAGES: Message[] = [
+  { id: "1", text: "Hi!", mine: false },
+  { id: "2", text: "Hello Awa 👋", mine: true },
+  { id: "3", text: "Ready for the lab?", mine: false },
+];
+
+function Bubble({ text, mine }: { text: string; mine?: boolean }) {
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={[styles.bubble, mine && styles.bubbleMine]}>
+      <Text style={mine ? styles.textMine : styles.textOther}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
-export default function HomeScreen() {
+export default function Chat() {
+  const [messages, setMessages] = useState<Message[]>(START_MESSAGES);
+  const [draft, setDraft] = useState("");
+
+  function send() {
+    const message = draft.trim();
+
+    if (!message) return;
+
+    const nextMessage: Message = {
+      id: `${Date.now()}-${messages.length}`,
+      text: message,
+      mine: true,
+    };
+
+    setMessages((previous) => [...previous, nextMessage]);
+    setDraft("");
+    Keyboard.dismiss();
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Image
+          source={{ uri: "https://i.pravatar.cc/100" }}
+          style={styles.avatar}
+          contentFit="cover"
+        />
+        <Text style={styles.name}>Awa Diop</Text>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <ScrollView
+        style={styles.messages}
+        contentContainerStyle={styles.messagesContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {messages.map((message) => (
+          <Bubble
+            key={message.id}
+            text={message.text}
+            mine={message.mine}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        ))}
+      </ScrollView>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.footer}>
+        <TextInput
+          style={styles.input}
+          placeholder="Write a message…"
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={send}
+          returnKeyType="send"
+        />
+
+        <Pressable
+          style={styles.send}
+          onPress={send}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+        >
+          <Text style={styles.sendLabel}>➤</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: "#fff",
   },
-  safeArea: {
+
+  header: {
+    height: 60,
+    backgroundColor: "#fff",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+
+  name: {
+    fontSize: 17,
+    fontWeight: "bold",
+    color: "#222",
+  },
+
+  messages: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: "#f4f4f4",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+
+  messagesContent: {
+    paddingVertical: 8,
+  },
+
+  bubble: {
+    backgroundColor: "#fff",
+    padding: 10,
+    borderRadius: 14,
+    maxWidth: "75%",
+    margin: 8,
+    alignSelf: "flex-start",
+  },
+
+  bubbleMine: {
+    backgroundColor: "#1a5276",
+    alignSelf: "flex-end",
+  },
+
+  textMine: {
+    color: "#fff",
+    fontSize: 15,
+  },
+
+  textOther: {
+    color: "#222",
+    fontSize: 15,
+  },
+
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 8,
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#ddd",
+    backgroundColor: "#fff",
+  },
+
+  input: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    height: 40,
+    color: "#222",
   },
-  title: {
-    textAlign: 'center',
+
+  send: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#1a5276",
+    justifyContent: "center",
+    alignItems: "center",
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+
+  sendLabel: {
+    color: "#fff",
+    fontSize: 16,
   },
 });
